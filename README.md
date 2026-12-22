@@ -17,7 +17,9 @@ Fader turns the edges of your Mac's trackpad into controls. Slide one finger alo
 - **Brightness on the left edge.** Slide up or down to change display brightness.
 - **Volume on the right edge.** Slide up or down to change the volume.
 - **Media on the bottom edge.** Slide to scrub, flick to skip a track, and tap to play or pause.
-- **Corner shortcuts.** Double-tap a corner to mute, or to play and pause. Each corner can have its own action.
+- **More to put on an edge.** Zoom, Scroll, Tabs, and Undo / Redo work on any edge. With Zoom, slide up to zoom in and down to zoom out.
+- **Top edge.** Slide along the top of the trackpad too. It's empty until you give it an action.
+- **Corner shortcuts.** Double-tap a corner to mute, play or pause, skip tracks, open Mission Control, show the desktop, take a screenshot, lock the screen, keep your Mac awake, or go back to actual size. Each corner can have its own action.
 - **Custom layout.** Choose what each edge does, how wide the edges are, and which part of the edge responds.
 - **Fine control.** Hold <kbd>⇧</kbd> <kbd>⌥</kbd> while sliding to make smaller changes.
 - **Haptic feedback.** Feel each step through the trackpad, with light, medium, or strong haptics.
@@ -58,7 +60,7 @@ brew upgrade --cask fader
 
 | Permission | Used for |
 | --- | --- |
-| Accessibility | Reading trackpad gestures and controlling brightness, volume, and media |
+| Accessibility | Reading trackpad gestures, controlling brightness, volume, and media, and sending zoom, scroll, tab, and undo commands to the app you're using |
 
 ## Building from source
 

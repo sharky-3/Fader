@@ -15,6 +15,10 @@ enum LayoutSlot: Hashable {
         self == .edge(.left) || self == .edge(.right)
     }
 
+    var isHorizontal: Bool {
+        self == .edge(.top) || self == .edge(.bottom)
+    }
+
     static let all: [LayoutSlot] = EdgeSlot.allCases.map { LayoutSlot.edge($0) } + CornerSlot.allCases.map { LayoutSlot.corner($0) }
 }
 
@@ -64,6 +68,7 @@ enum LayoutItem: Hashable {
 struct TrackpadLayout {
     let size: CGSize
     let edgeWidth: Double
+    let topHeight: Double
     let bottomHeight: Double
     let activeRange: ClosedRange<Double>
 
@@ -84,6 +89,8 @@ struct TrackpadLayout {
             let zoneHeight = height * CGFloat(activeRange.upperBound - activeRange.lowerBound)
             let x = slot == .edge(.left) ? 0 : width - zoneWidth
             return CGRect(x: x, y: top, width: zoneWidth, height: zoneHeight)
+        case .edge(.top):
+            return CGRect(x: 0, y: 0, width: width, height: height * CGFloat(topHeight))
         case .edge(.bottom):
             let zoneHeight = height * CGFloat(bottomHeight)
             return CGRect(x: 0, y: height - zoneHeight, width: width, height: zoneHeight)

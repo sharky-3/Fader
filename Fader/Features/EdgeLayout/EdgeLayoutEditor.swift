@@ -12,12 +12,14 @@ struct EdgeLayoutEditor: View {
 
     @AppStorage(PreferenceKey.leftEdgeAction) private var left = EdgeAction.brightness.rawValue
     @AppStorage(PreferenceKey.rightEdgeAction) private var right = EdgeAction.volume.rawValue
+    @AppStorage(PreferenceKey.topEdgeAction) private var top = EdgeAction.none.rawValue
     @AppStorage(PreferenceKey.bottomEdgeAction) private var bottom = EdgeAction.video.rawValue
     @AppStorage(PreferenceKey.topLeftCornerAction) private var topLeft = CornerAction.none.rawValue
     @AppStorage(PreferenceKey.topRightCornerAction) private var topRight = CornerAction.mute.rawValue
     @AppStorage(PreferenceKey.bottomLeftCornerAction) private var bottomLeft = CornerAction.none.rawValue
     @AppStorage(PreferenceKey.bottomRightCornerAction) private var bottomRight = CornerAction.none.rawValue
     @AppStorage(PreferenceKey.edgeWidth) private var edgeWidth = PreferenceDefault.edgeWidth
+    @AppStorage(PreferenceKey.topHeight) private var topHeight = PreferenceDefault.topHeight
     @AppStorage(PreferenceKey.bottomHeight) private var bottomHeight = PreferenceDefault.bottomHeight
     @AppStorage(PreferenceKey.activeArea) private var activeArea = ActiveArea.full.rawValue
 
@@ -26,7 +28,7 @@ struct EdgeLayoutEditor: View {
     private static let space = "edgeLayout"
 
     private var layout: TrackpadLayout {
-        TrackpadLayout(size: CGSize(width: width, height: width / TrackpadLayout.aspect), edgeWidth: edgeWidth, bottomHeight: bottomHeight, activeRange: (ActiveArea(rawValue: activeArea) ?? .full).range)
+        TrackpadLayout(size: CGSize(width: width, height: width / TrackpadLayout.aspect), edgeWidth: edgeWidth, topHeight: topHeight, bottomHeight: bottomHeight, activeRange: (ActiveArea(rawValue: activeArea) ?? .full).range)
     }
 
     var body: some View {
@@ -46,6 +48,7 @@ struct EdgeLayoutEditor: View {
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.78), value: hoveredSlot)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: edgeWidth)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: topHeight)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: bottomHeight)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: activeArea)
     }
@@ -61,7 +64,7 @@ struct EdgeLayoutEditor: View {
 
     private var trackpad: some View {
         let layout = self.layout
-        let order = [LayoutSlot.edge(.bottom), .edge(.left), .edge(.right)] + CornerSlot.allCases.map { LayoutSlot.corner($0) }
+        let order = [LayoutSlot.edge(.top), .edge(.bottom), .edge(.left), .edge(.right)] + CornerSlot.allCases.map { LayoutSlot.corner($0) }
         return ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(.white.opacity(0.05))
@@ -80,9 +83,10 @@ struct EdgeLayoutEditor: View {
     private var measurements: some View {
         let range = (ActiveArea(rawValue: activeArea) ?? .full).range
         let activeText = range == 0...1 ? "full" : "\(Int((range.upperBound - range.lowerBound) * 100))%"
-        return HStack(spacing: 14) {
-            MeasureLabel(symbol: "arrow.left.and.right", text: "Sides \(edgeWidth.percentText)% wide · \(activeText) tall")
-            MeasureLabel(symbol: "arrow.up.and.down", text: "Bottom \(bottomHeight.percentText)%")
+        return HStack(spacing: 10) {
+            MeasureLabel(symbol: "arrow.left.and.right", text: "Sides \(edgeWidth.percentText)% · \(activeText)")
+            MeasureLabel(symbol: "arrow.up.to.line", text: "Top \(topHeight.percentText)%")
+            MeasureLabel(symbol: "arrow.down.to.line", text: "Bottom \(bottomHeight.percentText)%")
             MeasureLabel(symbol: "square", text: "Corners \(GestureThresholds.cornerSize.percentText)%")
         }
     }
@@ -95,15 +99,18 @@ struct EdgeLayoutEditor: View {
     }
 
     private func paletteRow(title: String, items: [LayoutItem]) -> some View {
-        HStack(spacing: 6) {
+        HStack(alignment: .top, spacing: 6) {
             Text(title)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.4))
                 .frame(width: 54, alignment: .leading)
-            ForEach(items, id: \.self) { item in
-                ItemChip(item: item)
-                    .opacity(chipOpacity(item))
-                    .gesture(dragGesture(item, from: nil))
+                .padding(.top, 5)
+            FlowLayout(spacing: 6) {
+                ForEach(items, id: \.self) { item in
+                    ItemChip(item: item)
+                        .opacity(chipOpacity(item))
+                        .gesture(dragGesture(item, from: nil))
+                }
             }
         }
     }
@@ -116,7 +123,7 @@ struct EdgeLayoutEditor: View {
     private func slotView(_ slot: LayoutSlot, layout: TrackpadLayout) -> some View {
         let rect = layout.rect(for: slot)
         let current = content(of: slot)
-        return SlotView(item: current, slot: slot, isTarget: hoveredSlot == slot, isSource: drag?.source == slot) {
+        return SlotView(item: current, slot: slot, isTarget: hoveredSlot == slot, isSource: drag?.source == slot, cornerInset: layout.size.width * TrackpadLayout.cornerSize) {
             remove(slot)
         }
         .frame(width: rect.width, height: rect.height)
@@ -193,6 +200,8 @@ struct EdgeLayoutEditor: View {
             return left
         case .right:
             return right
+        case .top:
+            return top
         case .bottom:
             return bottom
         }
@@ -219,6 +228,8 @@ struct EdgeLayoutEditor: View {
                 left = action.rawValue
             case .right:
                 right = action.rawValue
+            case .top:
+                top = action.rawValue
             case .bottom:
                 bottom = action.rawValue
             }
@@ -264,6 +275,7 @@ private struct SlotView: View {
     let slot: LayoutSlot
     let isTarget: Bool
     let isSource: Bool
+    let cornerInset: CGFloat
     let onRemove: () -> Void
 
     private var radius: CGFloat {
@@ -309,6 +321,7 @@ private struct SlotView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(3)
+                .padding(.trailing, slot.isHorizontal ? cornerInset : 0)
                 .help("Remove")
                 .transition(.opacity)
             }
@@ -330,6 +343,7 @@ private struct MeasureLabel: View {
         }
         .foregroundStyle(.white.opacity(0.4))
         .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 

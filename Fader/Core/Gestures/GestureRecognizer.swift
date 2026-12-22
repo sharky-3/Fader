@@ -71,7 +71,7 @@ final class GestureRecognizer {
 
     private func begin(with contacts: [TouchSample], at time: TimeInterval, configuration: GestureConfiguration) -> [GestureEvent] {
         guard !contacts.isEmpty else { return [] }
-        guard contacts.count == 1, configuration.isEnabled, configuration.requiredModifier.isSatisfied(by: CGEventSource.flagsState(.combinedSessionState)) else {
+        guard contacts.count == 1, configuration.isEnabled, configuration.requiredModifier.isHeld else {
             phase = .blocked
             return []
         }
@@ -109,8 +109,8 @@ final class GestureRecognizer {
                 return engage(action, zone: sideZone, candidate: candidate, position: touch.y, at: time)
             }
         }
-        if horizontal >= vertical * GestureThresholds.directionRatio, canEngage, candidate.zones.contains(.bottom), let action = configuration.action(for: .bottom) {
-            return engage(action, zone: .bottom, candidate: candidate, position: touch.x, at: time)
+        if horizontal >= vertical * GestureThresholds.directionRatio, canEngage, let zone = candidate.zones.first(where: \.isHorizontal), let action = configuration.action(for: zone) {
+            return engage(action, zone: zone, candidate: candidate, position: touch.x, at: time)
         }
         if distance >= GestureThresholds.abandonDistance {
             phase = .blocked
@@ -119,7 +119,7 @@ final class GestureRecognizer {
     }
 
     private func engage(_ action: GestureAction, zone: EdgeZone, candidate: Candidate, position: Double, at time: TimeInterval) -> [GestureEvent] {
-        let rawStart = zone == .bottom ? Double(candidate.start.x) : Double(candidate.start.y)
+        let rawStart = zone.isHorizontal ? Double(candidate.start.x) : Double(candidate.start.y)
         phase = .engaged(Engagement(action: action, zone: zone, touchID: candidate.touchID, startTime: candidate.startTime, rawStart: rawStart, rawLast: position, position: position, time: time))
         return [.began(action, zone: zone, deviceID: deviceID, cursorOrigin: candidate.cursorOrigin)]
     }
@@ -133,7 +133,7 @@ final class GestureRecognizer {
             phase = .blocked
             return [.cancelled(engagement.action)]
         }
-        let raw = engagement.zone == .bottom ? touch.x : touch.y
+        let raw = engagement.zone.isHorizontal ? touch.x : touch.y
         let smoothed = engagement.position + (raw - engagement.position) * GestureThresholds.smoothing
         let delta = smoothed - engagement.position
         let elapsed = max(time - engagement.time, 0.001)

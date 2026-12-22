@@ -84,6 +84,8 @@ final class HUDPresenter {
             origin = CGPoint(x: frame.minX + HUDLayout.edgeInset - margin, y: frame.midY - size.height / 2)
         case .right:
             origin = CGPoint(x: frame.maxX - HUDLayout.edgeInset - size.width + margin, y: frame.midY - size.height / 2)
+        case .top:
+            origin = CGPoint(x: frame.midX - size.width / 2, y: frame.maxY - HUDLayout.topInset - size.height + margin)
         case .bottom:
             origin = CGPoint(x: frame.midX - size.width / 2, y: frame.minY + HUDLayout.bottomInset - margin)
         }

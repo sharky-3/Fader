@@ -25,5 +25,7 @@ enum ControlTuning {
     static let scrubMaxAcceleration = 6.0
     static let liveSeekInterval = 0.18
     static let arrowSeekSeconds = 5.0
+    static let pinchGain = 2.2
+    static let scrollPointsPerTravel = 2400.0
     static let hudHideDelay = 1.0
 }

@@ -3,19 +3,9 @@ import SwiftUI
 struct HUDMediaPill: View {
     let glyph: MediaGlyph
 
-    private var size: CGSize { HUDLayout.mediaSize }
-
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 24)
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-        }
-        .frame(width: size.width, height: size.height)
-        .background(GlassSurface(cornerRadius: size.height / 2))
-        .id(glyph)
+        HUDNoticePill(symbol: symbol, title: title)
+            .id(glyph)
     }
 
     private var symbol: String {

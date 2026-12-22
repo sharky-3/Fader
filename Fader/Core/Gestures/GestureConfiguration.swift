@@ -4,11 +4,13 @@ import Foundation
 struct GestureConfiguration {
     var isEnabled = true
     var edgeWidth = PreferenceDefault.edgeWidth
+    var topHeight = PreferenceDefault.topHeight
     var bottomHeight = PreferenceDefault.bottomHeight
     var cornerSize = GestureThresholds.cornerSize
     var activeRange: ClosedRange<Double> = 0...1
     var leftAction: GestureAction? = .brightness
     var rightAction: GestureAction? = .volume
+    var topAction: GestureAction?
     var bottomAction: GestureAction? = .scrub
     var brightnessEnabled = true
     var volumeEnabled = true
@@ -22,10 +24,12 @@ struct GestureConfiguration {
         var configuration = GestureConfiguration()
         configuration.isEnabled = defaults.bool(forKey: PreferenceKey.gesturesEnabled)
         configuration.edgeWidth = defaults.double(forKey: PreferenceKey.edgeWidth).clamped(to: PreferenceDefault.edgeWidthRange)
+        configuration.topHeight = defaults.double(forKey: PreferenceKey.topHeight).clamped(to: PreferenceDefault.topHeightRange)
         configuration.bottomHeight = defaults.double(forKey: PreferenceKey.bottomHeight).clamped(to: PreferenceDefault.bottomHeightRange)
         configuration.activeRange = (ActiveArea(rawValue: defaults.string(forKey: PreferenceKey.activeArea) ?? "") ?? .full).range
         configuration.leftAction = EdgeAction.assigned(to: .left, in: defaults).gestureAction
         configuration.rightAction = EdgeAction.assigned(to: .right, in: defaults).gestureAction
+        configuration.topAction = EdgeAction.assigned(to: .top, in: defaults).gestureAction
         configuration.bottomAction = EdgeAction.assigned(to: .bottom, in: defaults).gestureAction
         configuration.brightnessEnabled = defaults.bool(forKey: PreferenceKey.brightnessEnabled)
         configuration.volumeEnabled = defaults.bool(forKey: PreferenceKey.volumeEnabled)
@@ -41,6 +45,7 @@ struct GestureConfiguration {
         switch zone {
         case .left: leftAction.flatMap { isEnabled($0) ? $0 : nil }
         case .right: rightAction.flatMap { isEnabled($0) ? $0 : nil }
+        case .top: topAction.flatMap { isEnabled($0) ? $0 : nil }
         case .bottom: bottomAction.flatMap { isEnabled($0) ? $0 : nil }
         case .corner: nil
         }
@@ -51,6 +56,7 @@ struct GestureConfiguration {
         case .brightness: brightnessEnabled
         case .volume: volumeEnabled
         case .scrub: scrubEnabled || flickEnabled
+        case .control: true
         }
     }
 
@@ -93,6 +99,9 @@ struct GestureConfiguration {
         }
         if x > 1 - edgeWidth, inActiveRange, action(for: .right) != nil {
             zones.insert(.right)
+        }
+        if y > 1 - topHeight, action(for: .top) != nil {
+            zones.insert(.top)
         }
         if y < bottomHeight, action(for: .bottom) != nil {
             zones.insert(.bottom)

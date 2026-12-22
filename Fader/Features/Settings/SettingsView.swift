@@ -56,6 +56,7 @@ private struct LayoutSection: View {
     let haptics: HapticEngine
 
     @AppStorage(PreferenceKey.edgeWidth) private var edgeWidth = PreferenceDefault.edgeWidth
+    @AppStorage(PreferenceKey.topHeight) private var topHeight = PreferenceDefault.topHeight
     @AppStorage(PreferenceKey.bottomHeight) private var bottomHeight = PreferenceDefault.bottomHeight
     @AppStorage(PreferenceKey.activeArea) private var activeArea = ActiveArea.full.rawValue
 
@@ -67,7 +68,10 @@ private struct LayoutSection: View {
             GroupRow(symbol: "arrow.left.and.right", title: "Edge Width") {
                 SliderAccessory(value: $edgeWidth, range: PreferenceDefault.edgeWidthRange, valueText: "\(edgeWidth.percentText)%")
             }
-            GroupRow(symbol: "arrow.up.and.down", title: "Bottom Height") {
+            GroupRow(symbol: "arrow.up.to.line", title: "Top Height") {
+                SliderAccessory(value: $topHeight, range: PreferenceDefault.topHeightRange, valueText: "\(topHeight.percentText)%")
+            }
+            GroupRow(symbol: "arrow.down.to.line", title: "Bottom Height") {
                 SliderAccessory(value: $bottomHeight, range: PreferenceDefault.bottomHeightRange, valueText: "\(bottomHeight.percentText)%")
             }
             GroupRow(symbol: "rectangle.dashed", title: "Active Area", showsDivider: false) {
@@ -91,6 +95,7 @@ private struct FeelSection: View {
     @AppStorage(PreferenceKey.hapticsEnabled) private var hapticsEnabled = true
     @AppStorage(PreferenceKey.hapticStrength) private var hapticStrength = HapticStrength.medium.rawValue
     @AppStorage(PreferenceKey.sensitivity) private var sensitivity = PreferenceDefault.sensitivity
+    @AppStorage(PreferenceKey.zoomStyle) private var zoomStyle = ZoomStyle.smooth.rawValue
 
     private let hapticOptions = ["off", HapticStrength.light.rawValue, HapticStrength.medium.rawValue, HapticStrength.strong.rawValue]
 
@@ -102,9 +107,23 @@ private struct FeelSection: View {
                 }
                 .frame(width: 196)
             }
-            GroupRow(symbol: "speedometer", title: "Sensitivity", showsDivider: false) {
+            GroupRow(symbol: "speedometer", title: "Sensitivity") {
                 SliderAccessory(value: $sensitivity, range: PreferenceDefault.sensitivityRange, valueText: String(format: "%.1f×", sensitivity))
             }
+            GroupRow(symbol: "plus.magnifyingglass", title: "Zoom", showsDivider: false) {
+                SimpleSegments(options: ZoomStyle.allCases, selection: zoomSelection) { style in
+                    style.title
+                }
+                .frame(width: 130)
+            }
+        }
+    }
+
+    private var zoomSelection: Binding<ZoomStyle> {
+        Binding {
+            ZoomStyle(rawValue: zoomStyle) ?? .smooth
+        } set: { newValue in
+            zoomStyle = newValue.rawValue
         }
     }
 

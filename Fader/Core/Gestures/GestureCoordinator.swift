@@ -38,6 +38,8 @@ final class GestureCoordinator: ObservableObject {
     private let media: MediaController
     private let hud: HUDPresenter
     private let haptics: HapticEngine
+    private let controls: ControlController
+    private let keepAwake = KeepAwakeController()
     private var levelSession: LevelSession?
     private var scrubSession: ScrubSession?
 
@@ -48,6 +50,7 @@ final class GestureCoordinator: ObservableObject {
         self.media = media
         self.hud = hud
         self.haptics = haptics
+        controls = ControlController(hud: hud, haptics: haptics)
     }
 
     func handle(_ event: GestureEvent) {
@@ -55,10 +58,13 @@ final class GestureCoordinator: ObservableObject {
         case let .began(action, zone, deviceID, origin):
             begin(action, zone: zone, deviceID: deviceID, origin: origin)
         case let .moved(action, delta, velocity):
-            if action == .scrub {
+            switch action {
+            case .scrub:
                 moveScrub(delta: delta, velocity: velocity)
-            } else {
+            case .brightness, .volume:
                 moveLevel(delta: delta)
+            case .control:
+                moveControl(delta: delta)
             }
         case let .ended(action):
             finish(action, commit: true)
@@ -69,20 +75,14 @@ final class GestureCoordinator: ObservableObject {
         case let .tap(deviceID):
             togglePlayback(deviceID: deviceID)
         case let .cornerDoubleTap(action, deviceID):
-            switch action {
-            case .mute:
-                toggleMute(deviceID: deviceID)
-            case .playPause:
-                togglePlayback(deviceID: deviceID)
-            case .none:
-                break
-            }
+            perform(action, deviceID: deviceID)
         }
     }
 
     func cancelAll() {
         levelSession = nil
         scrubSession = nil
+        controls.end()
         CursorLock.unlock()
     }
 
@@ -120,7 +120,15 @@ final class GestureCoordinator: ObservableObject {
             if session.isEnabled {
                 present(session)
             }
+        case .control(let kind):
+            activity = controls.begin(kind, placement: HUDPlacement(zone), deviceID: deviceID)
         }
+    }
+
+    private func moveControl(delta: Double) {
+        let gain = sensitivity / (isFineControl ? ControlTuning.fineDivisor : 1)
+        guard let update = controls.move(delta: delta, gain: gain) else { return }
+        activity = update
     }
 
     private func moveLevel(delta: Double) {
@@ -185,7 +193,8 @@ final class GestureCoordinator: ObservableObject {
 
     private func finish(_ action: GestureAction, commit: Bool) {
         CursorLock.unlock()
-        if action == .scrub {
+        switch action {
+        case .scrub:
             if commit, var session = scrubSession, session.isEnabled {
                 apply(&session, now: ProcessInfo.processInfo.systemUptime, force: true)
                 if session.offset != 0 {
@@ -193,15 +202,62 @@ final class GestureCoordinator: ObservableObject {
                 }
             }
             scrubSession = nil
-        } else {
+        case .brightness, .volume:
             levelSession = nil
+        case .control:
+            controls.end()
         }
+        hud.scheduleHide()
+    }
+
+    private func perform(_ action: CornerAction, deviceID: UInt64) {
+        switch action {
+        case .mute:
+            toggleMute(deviceID: deviceID)
+        case .playPause:
+            togglePlayback(deviceID: deviceID)
+        case .nextTrack:
+            skip(forward: true, deviceID: deviceID)
+        case .previousTrack:
+            skip(forward: false, deviceID: deviceID)
+        case .actualSize:
+            announce(action, deviceID: deviceID, title: action.title)
+            ShortcutEmitter.post(.actualSize)
+        case .keepAwake:
+            guard keepAwake.toggle() else { return }
+            announce(action, deviceID: deviceID, title: keepAwake.isActive ? "Staying Awake" : "Sleep Allowed")
+        case .missionControl:
+            announce(action, deviceID: deviceID)
+            SystemActions.showMissionControl()
+        case .showDesktop:
+            announce(action, deviceID: deviceID)
+            SystemActions.showDesktop()
+        case .screenshot:
+            announce(action, deviceID: deviceID)
+            SystemActions.takeScreenshot()
+        case .lockScreen:
+            announce(action, deviceID: deviceID)
+            SystemActions.lockScreen()
+        case .none:
+            break
+        }
+    }
+
+    private func announce(_ action: CornerAction, deviceID: UInt64, title: String? = nil) {
+        haptics.tick(deviceID: deviceID)
+        activity = GestureActivity(symbol: action.symbol, title: title ?? action.title)
+        guard let title else { return }
+        hud.show(.notice(NoticeState(symbol: action.symbol, title: title)))
         hud.scheduleHide()
     }
 
     private func flick(forward: Bool, deviceID: UInt64) {
         scrubSession = nil
         CursorLock.unlock()
+        skip(forward: forward, deviceID: deviceID)
+    }
+
+    private func skip(forward: Bool, deviceID: UInt64) {
         if forward {
             media.next()
         } else {

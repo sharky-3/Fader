@@ -3,7 +3,19 @@ import Combine
 enum HUDPlacement: Equatable {
     case left
     case right
+    case top
     case bottom
+
+    init(_ zone: EdgeZone) {
+        switch zone {
+        case .left: self = .left
+        case .right: self = .right
+        case .top: self = .top
+        case .bottom, .corner: self = .bottom
+        }
+    }
+
+    var isHorizontal: Bool { self == .top || self == .bottom }
 }
 
 enum LevelKind: Equatable {
@@ -37,15 +49,34 @@ enum MediaGlyph: Hashable {
     case previous
 }
 
+struct ControlState: Equatable {
+    var kind: ControlKind
+    var offset: Double
+    var label: String
+    var needsPermission = false
+    var placement: HUDPlacement
+
+    var title: String { kind.title(for: offset) }
+    var symbol: String { kind.symbol(for: offset) }
+}
+
+struct NoticeState: Equatable {
+    var symbol: String
+    var title: String
+}
+
 enum HUDContent: Equatable {
     case level(LevelState)
     case scrub(ScrubState)
     case media(MediaGlyph)
+    case control(ControlState)
+    case notice(NoticeState)
 
     var placement: HUDPlacement {
         switch self {
         case .level(let state): state.placement
-        case .scrub, .media: .bottom
+        case .control(let state): state.placement
+        case .scrub, .media, .notice: .bottom
         }
     }
 }

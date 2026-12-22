@@ -4,13 +4,17 @@ enum GestureAction: Equatable {
     case brightness
     case volume
     case scrub
+    case control(ControlKind)
 }
 
 enum EdgeZone: Hashable {
     case left
     case right
+    case top
     case bottom
     case corner
+
+    var isHorizontal: Bool { self == .top || self == .bottom }
 }
 
 struct TouchSample: Identifiable, Equatable {

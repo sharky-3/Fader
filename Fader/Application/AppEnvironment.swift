@@ -23,6 +23,7 @@ final class AppEnvironment {
     func start() {
         applyAppearance()
         PointerFreeze.install()
+        FunctionKeyMonitor.install()
         media.start()
         let coordinator = coordinator
         MultitouchManager.shared.onEvent = { event in
@@ -44,6 +45,7 @@ final class AppEnvironment {
     }
 
     private func preferencesChanged() {
+        FunctionKeyMonitor.install()
         MultitouchManager.shared.update(.load())
         applyAppearance()
     }
